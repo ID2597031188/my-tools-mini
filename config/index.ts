@@ -3,12 +3,22 @@ import { defineConfig, type UserConfigExport } from '@tarojs/cli'
 import devConfig from './dev'
 import prodConfig from './prod'
 
+import vitePluginImp from 'vite-plugin-imp'
+
 // https://taro-docs.jd.com/docs/next/config#defineconfig-辅助函数
 export default defineConfig<'vite'>(async (merge, { command, mode }) => {
   const baseConfig: UserConfigExport<'vite'> = {
     projectName: 'my-tools-mini',
     date: '2025-9-17',
-    designWidth: 750,
+    // designWidth: 750,
+    designWidth(input) {
+      // 配置 NutUI 375 尺寸
+      if (input?.file?.replace(/\\+/g, '/').indexOf('@nutui') > -1) {
+        return 375
+      }
+      // 全局使用 Taro 默认的 750 尺寸
+      return 750
+    },
     deviceRatio: {
       640: 2.34 / 2,
       750: 1,
@@ -29,7 +39,29 @@ export default defineConfig<'vite'>(async (merge, { command, mode }) => {
       }
     },
     framework: 'react',
-    compiler: 'vite',
+    // compiler: 'vite',
+    compiler: {
+      type: 'vite',
+      vitePlugins: [
+        vitePluginImp({
+          libList: [
+            {
+              libName: '@nutui/nutui-react-taro',
+              style: (name) => {
+                // 默认主题
+                // 按需引入 css 文件的处理，两种方式择其一
+                return `@nutui/nutui-react-taro/dist/es/packages/${name.toLowerCase()}/style/style.css`
+              },
+              replaceOldImport: false,
+              camel2DashComponentName: false,
+            },
+          ],
+        })
+      ]
+    },
+    sass: {
+      resource: ['node_modules/@nutui/nutui-react-taro/dist/styles/variables.scss']
+    },
     mini: {
       postcss: {
         pxtransform: {
